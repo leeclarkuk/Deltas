@@ -53,9 +53,18 @@ npm run dev
 ## Deploy (Vercel)
 
 1. Add Neon Postgres from the Vercel Marketplace. This sets `DATABASE_URL`; use the pooled URL.
-2. Set `CRON_SECRET`.
+2. Set `CRON_SECRET`, and optionally `ALERT_WEBHOOK_URL` and `XAI_API_KEY`.
 3. `vercel-build` runs the migrations before `next build`.
 4. Seed the database once by running `DATABASE_URL=... npm run db:seed`.
+
+## Operations
+
+- **Health:** `GET /api/health` returns 200 when healthy. It returns 503, with the problems listed, when no ingest has finished in 3 hours, the last ingest failed, or more than 20% of boards are failing. Point an uptime monitor at it.
+- **Run history:** every ingest and discovery run is recorded in the `runs` table, with its counts and any error.
+- **Alerts:** set `ALERT_WEBHOOK_URL` to a Slack or Discord incoming webhook to get two kinds of message:
+  - a message when a board starts failing, sent once for each board
+  - the weekly discovery summary: boards added, boards that moved, the size of the review queue, and failing boards
+- **CI:** `.github/workflows/ci.yml` runs typecheck, lint, tests, the match evaluation and the build on every push and pull request.
 
 ## Checks
 

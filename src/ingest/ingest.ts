@@ -30,6 +30,8 @@ export interface BoardResult {
   kept: number;
   opened: number;
   closed: number;
+  /** This run's failure is the one that marked the board failing. */
+  becameFailing?: boolean;
 }
 
 export interface IngestSummary {
@@ -101,7 +103,8 @@ export async function ingestBoard(
         status: failures >= FAILING_AFTER ? "failing" : board.status,
       })
       .where(eq(boards.id, board.id));
-    return { ...base, ok: false, error, fetched: 0, kept: 0, opened: 0, closed: 0 };
+    const becameFailing = failures >= FAILING_AFTER && board.status === "active";
+    return { ...base, ok: false, error, fetched: 0, kept: 0, opened: 0, closed: 0, becameFailing };
   }
 
   // Some boards list the same posting twice; the upsert needs unique ids.

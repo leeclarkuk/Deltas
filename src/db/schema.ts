@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  jsonb,
   index,
   integer,
   pgEnum,
@@ -118,6 +119,21 @@ export const candidates = pgTable(
     detail: text("detail"),
   },
   (t) => [uniqueIndex("candidates_ats_slug_idx").on(t.ats, sql`lower(${t.slug})`)],
+);
+
+/** One ingest or discovery run, for health checks and history. */
+export const runs = pgTable(
+  "runs",
+  {
+    id: serial("id").primaryKey(),
+    kind: text("kind").notNull(),
+    startedAt: ts("started_at").notNull(),
+    finishedAt: ts("finished_at"),
+    ok: boolean("ok"),
+    summary: jsonb("summary"),
+    error: text("error"),
+  },
+  (t) => [index("runs_kind_started_idx").on(t.kind, t.startedAt)],
 );
 
 export type Ats = (typeof atsEnum.enumValues)[number];
