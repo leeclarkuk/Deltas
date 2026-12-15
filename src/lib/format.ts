@@ -25,6 +25,7 @@ export function formatSalary(
         style: "currency",
         currency: s.currency ?? "USD",
         notation: hourly ? "standard" : "compact",
+        minimumFractionDigits: 0,
         maximumFractionDigits: hourly ? 0 : 1,
       }).format(n);
     } catch {
