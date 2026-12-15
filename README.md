@@ -39,4 +39,5 @@ npm test
 npm run typecheck
 npm run lint
 npm run build
+npm run eval:match   # classifier vs test/fixtures/labelled-titles.jsonl
 ```

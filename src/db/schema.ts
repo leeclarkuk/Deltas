@@ -73,6 +73,7 @@ export const postings = pgTable(
     matchVerdict: verdictEnum("match_verdict").notNull(),
     matchScore: real("match_score").notNull(),
     matchReasons: text("match_reasons").array().notNull().default(sql`'{}'::text[]`),
+    intern: boolean("intern").notNull().default(false),
     firstSeen: ts("first_seen").notNull(),
     lastSeen: ts("last_seen").notNull(),
     missedRuns: integer("missed_runs").notNull().default(0),

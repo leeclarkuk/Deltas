@@ -1,0 +1,1 @@
+ALTER TABLE "postings" ADD COLUMN "intern" boolean DEFAULT false NOT NULL;

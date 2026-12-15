@@ -97,6 +97,13 @@ describe("ingestBoards", () => {
     expect((await run()).boards).toBe(0);
   });
 
+  it("stores the intern tag", async () => {
+    current = [posting("1", "Forward Deployed Engineer Intern (Summer 2027)")];
+    await run();
+    const [p] = await db.select().from(postings);
+    expect(p!.intern).toBe(true);
+  });
+
   it("deduplicates repeated postings in one fetch", async () => {
     current = [posting("1"), posting("1")];
     expect((await run()).opened).toBe(1);
