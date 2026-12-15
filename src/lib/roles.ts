@@ -26,8 +26,8 @@ export interface Role {
   regions: RegionId[];
   remote: boolean;
   intern: boolean;
-  /** When the newest of its postings first appeared on the board. */
-  firstSeen: Date;
+  /** When the newest of its postings was posted. */
+  postedAt: Date;
   salary: { min: number | null; max: number | null; currency: string | null; interval: string | null } | null;
 }
 
@@ -66,6 +66,11 @@ export function roleTitle(title: string, locations: string[] = []): string {
   }
 }
 
+/** When a posting went up: the board's own date, or when we first saw it if the board gives none. */
+export function postedOn(p: Pick<PostingRow, "postedAt" | "firstSeen">): Date {
+  return p.postedAt ?? p.firstSeen;
+}
+
 export function groupRoles(rows: PostingRow[]): Role[] {
   const groups = new Map<string, PostingRow[]>();
   for (const row of rows) {
@@ -76,7 +81,7 @@ export function groupRoles(rows: PostingRow[]): Role[] {
   }
 
   const roles = [...groups].map(([key, postings]): Role => {
-    postings.sort((a, b) => b.firstSeen.getTime() - a.firstSeen.getTime() || a.id - b.id);
+    postings.sort((a, b) => postedOn(b).getTime() - postedOn(a).getTime() || a.id - b.id);
     const newest = postings[0]!;
     const locations = [...new Set(postings.flatMap((p) => p.locations))];
     const salaries = postings.filter((p) => p.salaryMin != null || p.salaryMax != null);
@@ -90,7 +95,7 @@ export function groupRoles(rows: PostingRow[]): Role[] {
       regions: [...new Set(locations.flatMap(regionsOf))],
       remote: postings.some((p) => p.remote) || locations.some(isRemoteLocation),
       intern: postings.some((p) => p.intern),
-      firstSeen: newest.firstSeen,
+      postedAt: postedOn(newest),
       // A range across currencies would mean nothing; show salary only when they agree.
       salary:
         salaries.length && currencies.size === 1
@@ -105,7 +110,7 @@ export function groupRoles(rows: PostingRow[]): Role[] {
   });
 
   return roles.sort(
-    (a, b) => b.firstSeen.getTime() - a.firstSeen.getTime() || a.company.localeCompare(b.company) || a.title.localeCompare(b.title),
+    (a, b) => b.postedAt.getTime() - a.postedAt.getTime() || a.company.localeCompare(b.company) || a.title.localeCompare(b.title),
   );
 }
 

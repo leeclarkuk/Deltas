@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatSalary, isNew, summarizeLocations } from "@/lib/format";
+import { daysAgo, formatAge, formatSalary, isNew, summarizeLocations } from "@/lib/format";
 import { isRemoteLocation, regionsOf } from "@/lib/regions";
 import { groupRoles, roleTitle, type PostingRow } from "@/lib/roles";
 import { sanitizeDescription } from "@/lib/sanitize";
@@ -63,6 +63,20 @@ describe("groupRoles", () => {
     });
   });
 
+  it("sorts by the board's posting date, not when we first saw the role", () => {
+    const seen = new Date("2026-12-15T10:00:00Z");
+    const roles = groupRoles([
+      row(1, "Forward Deployed Engineer", ["London"], { postedAt: new Date("2026-08-03T00:00:00Z"), firstSeen: seen }),
+      row(2, "Deployment Strategist", ["Paris"], { postedAt: new Date("2026-12-10T00:00:00Z"), firstSeen: seen }),
+      row(3, "Solutions Architect", ["Berlin"], { firstSeen: new Date("2026-12-12T00:00:00Z") }),
+    ]);
+    expect(roles.map((r) => [r.title, r.postedAt.toISOString().slice(0, 10)])).toEqual([
+      ["Solutions Architect", "2026-12-12"],
+      ["Deployment Strategist", "2026-12-10"],
+      ["Forward Deployed Engineer", "2026-08-03"],
+    ]);
+  });
+
   it("drops the salary when currencies differ", () => {
     const [r] = groupRoles([
       row(1, "FDE - London", ["London"], { salaryMin: 1, salaryCurrency: "GBP" }),
@@ -107,6 +121,21 @@ describe("format", () => {
     expect(summarizeLocations(["San Francisco, CA", "New York, NY"])).toBe("San Francisco, New York");
     expect(summarizeLocations(["A", "B", "C"])).toBe("A, B, C");
     expect(summarizeLocations(["A", "B", "C", "D"])).toBe("A, B +2");
+  });
+
+  it("says how long ago a role was posted", () => {
+    const now = new Date("2026-12-15T12:00:00Z");
+    const at = (iso: string) => formatAge(new Date(iso), now);
+    expect(at("2026-12-15T08:00:00Z")).toBe("Today");
+    expect(at("2026-12-16T08:00:00Z")).toBe("Today");
+    expect(at("2026-12-14T08:00:00Z")).toBe("1 day ago");
+    expect(at("2026-12-02T12:00:00Z")).toBe("13 days ago");
+    expect(at("2026-12-01T12:00:00Z")).toBe("2 weeks ago");
+    expect(at("2026-10-17T12:00:00Z")).toBe("8 weeks ago");
+    expect(at("2026-08-03T00:00:00Z")).toBe("4 months ago");
+    expect(at("2025-12-01T00:00:00Z")).toBe("1 year ago");
+    expect(at("2009-12-05T00:00:00Z")).toBe("17 years ago");
+    expect(daysAgo(new Date("2026-12-01T12:00:00Z"), now)).toBe(14);
   });
 
   it("marks roles new for a week", () => {
