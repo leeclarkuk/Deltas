@@ -1,0 +1,360 @@
+/* Type and spacing follow frankchimero.com: a serif for reading, a small uppercase mono
+   for labels, hairline rules, and one red accent. */
+:root {
+  --color-bg: #fff;
+  --color-text: #000;
+  --color-dim: rgba(0, 0, 0, 0.5);
+  --color-line: rgba(0, 0, 0, 0.09);
+  --color-accent: #e00;
+  --font-sm: 14px;
+  --font-base: 18px;
+  --font-lg: 24px;
+  --font-xl: 32px;
+  --font-serif: var(--font-serif-face), Georgia, serif;
+  --font-mono: var(--font-mono-face), "Courier New", monospace;
+  --unit-sm: 8px;
+  --unit-base: 20px;
+  --unit-lg: 40px;
+  --unit-xxl: 80px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0 auto;
+  max-width: calc(32 * var(--unit-lg));
+  padding-inline: var(--unit-lg);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: var(--font-base) / 1.5 var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+p {
+  font-variant-numeric: oldstyle-nums;
+}
+
+a {
+  color: inherit;
+  text-decoration-color: var(--color-dim);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.dim {
+  color: var(--color-dim);
+}
+
+/* Small uppercase mono: header, labels, filters, metadata. */
+.site-header,
+.site-footer,
+.label,
+.text-links,
+.meta,
+.facts dt {
+  font: 400 var(--font-sm) / 1.3 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.site-header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--unit-sm) var(--unit-base);
+  padding-block: 28px;
+  background: var(--color-bg);
+}
+
+.site-header a {
+  text-decoration-line: none;
+}
+
+.site-header a:hover {
+  text-decoration-line: underline;
+}
+
+.site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--unit-base);
+  margin-top: var(--unit-xxl);
+  border-top: 1px solid var(--color-line);
+  padding-block: var(--unit-base) var(--unit-lg);
+  color: var(--color-dim);
+}
+
+/* Intro */
+.intro {
+  max-width: 540px;
+  margin-inline: auto;
+  padding-block: clamp(48px, 8vw, 112px) clamp(40px, 7vw, 96px);
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.intro h1 {
+  margin: 0 0 var(--unit-base);
+  font-size: clamp(var(--font-lg), 5vw, var(--font-xl));
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.intro p {
+  margin: 0;
+}
+
+/* Filters */
+.filters {
+  display: grid;
+  gap: var(--unit-sm);
+  padding-bottom: var(--unit-base);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.filter-row {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  align-items: baseline;
+  gap: var(--unit-base);
+}
+
+.text-links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--unit-base);
+  row-gap: var(--unit-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.text-links a {
+  color: var(--color-dim);
+  text-decoration-line: none;
+}
+
+.text-links a:hover,
+.text-links a[aria-current="true"] {
+  color: var(--color-text);
+  text-decoration-line: underline;
+}
+
+/* Role list */
+.roles {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.role {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.role-link {
+  display: grid;
+  gap: 6px;
+  padding-block: var(--unit-base);
+  text-decoration: none;
+}
+
+.role-title {
+  font-size: var(--font-lg);
+  line-height: 1.25;
+  text-wrap: pretty;
+}
+
+.role-link:hover .role-title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.12em;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--unit-base);
+  row-gap: 4px;
+  color: var(--color-dim);
+}
+
+.meta > span:first-child {
+  color: var(--color-text);
+}
+
+.new {
+  color: var(--color-accent);
+}
+
+.empty {
+  padding-block: var(--unit-xxl);
+  text-align: center;
+}
+
+/* Job page */
+.job {
+  max-width: 70ch;
+  margin-inline: auto;
+}
+
+.job-header {
+  margin-block: var(--unit-lg) var(--unit-lg);
+}
+
+.job-header h1 {
+  margin: var(--unit-sm) 0 0;
+  font-size: clamp(var(--font-lg), 5vw, var(--font-xl));
+  font-weight: 400;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+
+.label {
+  margin: 0;
+}
+
+.label a {
+  text-decoration-line: none;
+}
+
+.label a:hover {
+  text-decoration-line: underline;
+}
+
+.closed {
+  margin-top: var(--unit-base);
+  color: var(--color-accent);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 8em 1fr;
+  gap: var(--unit-sm) var(--unit-base);
+  margin: 0 0 var(--unit-lg);
+  border-top: 1px solid var(--color-line);
+  padding-top: var(--unit-base);
+}
+
+.facts dt {
+  padding-top: 0.25em;
+  color: var(--color-dim);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.capitalize {
+  text-transform: capitalize;
+}
+
+.apply {
+  display: inline-block;
+  border: 1px solid var(--color-text);
+  border-radius: 8px;
+  padding: 10px 18px;
+  text-decoration: none;
+  font: 400 var(--font-sm) / 1.3 var(--font-mono);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.apply:hover {
+  background: var(--color-text);
+  color: var(--color-bg);
+}
+
+.siblings {
+  display: grid;
+  gap: var(--unit-sm);
+  margin-block: var(--unit-lg);
+}
+
+.siblings h2 {
+  font-weight: 400;
+}
+
+.description {
+  margin-top: var(--unit-lg);
+  border-top: 1px solid var(--color-line);
+  padding-top: var(--unit-lg);
+  overflow-wrap: anywhere;
+}
+
+.description :where(h3, h4) {
+  margin: var(--unit-lg) 0 var(--unit-sm);
+  font-size: var(--font-lg);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.description h4 {
+  font-size: var(--font-base);
+  font-weight: 600;
+}
+
+.description :where(ul, ol) {
+  padding-left: 1.25em;
+}
+
+.description li + li {
+  margin-top: 0.35em;
+}
+
+.description blockquote {
+  margin-inline: 0;
+  border-left: 1px solid var(--color-line);
+  padding-left: var(--unit-base);
+  color: var(--color-dim);
+}
+
+@media (max-width: 860px) {
+  body {
+    padding-inline: var(--unit-base);
+  }
+}
+
+@media (max-width: 480px) {
+  .filter-row,
+  .facts {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .facts dd + dt {
+    margin-top: var(--unit-sm);
+  }
+
+  .role-title {
+    font-size: 21px;
+  }
+}
+
+.description > :first-child {
+  margin-top: 0;
+}
+
+/* Boards often wrap headings in <b>; keep the design's single heading weight. */
+.description h3 :where(b, strong) {
+  font-weight: inherit;
+}
