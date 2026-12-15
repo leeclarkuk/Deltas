@@ -122,14 +122,35 @@ describe("runDiscovery", () => {
     const calls: string[] = [];
     const adapters = fakeAdapters({ "workable:acme": ["Forward Deployed Engineer"] }, calls);
     let now = new Date("2026-12-01T00:00:00Z");
-    const s = await runDiscovery({ db, adapters, names: ["Acme"], now: () => now });
+    const s = await runDiscovery({ db, adapters, sleep: async () => {}, names: ["Acme"], now: () => now });
     expect(s.added.map((r) => `${r.ats}:${r.slug}`)).toEqual(["workable:acme"]);
     expect(calls).toHaveLength(6);
 
     calls.length = 0;
     now = new Date("2026-12-10T00:00:00Z");
-    expect((await runDiscovery({ db, adapters, names: ["Acme", "Other"], now: () => now })).candidates).toBe(6);
+    expect((await runDiscovery({ db, adapters, sleep: async () => {}, names: ["Acme", "Other"], now: () => now })).candidates).toBe(6);
     expect(calls.every((c) => c.endsWith(":other"))).toBe(true);
+  });
+
+  it("adds only one board per company and sends the other to review", async () => {
+    const adapters = fakeAdapters({
+      "greenhouse:acme": ["Forward Deployed Engineer"],
+      "ashby:acme": ["Forward Deployed Engineer"],
+    });
+    const s = await runDiscovery({ db, adapters, sleep: async () => {}, names: ["Acme"] });
+    expect(s.added).toHaveLength(1);
+    expect(s.review).toHaveLength(1);
+    expect(s.review[0]!.detail).toMatch(/^company already has (greenhouse|ashby):acme/);
+    expect(await db.select().from(boards)).toHaveLength(1);
+  });
+
+  it("retries candidates that errored on the next run", async () => {
+    let fail = true;
+    const base = fakeAdapters({ "ashby:acme": ["Forward Deployed Engineer"] });
+    const adapters = { ...base, ashby: async (slug: string) => (fail ? Promise.reject(new Error("HTTP 429")) : base.ashby(slug)) };
+    expect((await runDiscovery({ db, adapters, sleep: async () => {}, names: ["Acme"] })).byOutcome.error).toBe(1);
+    fail = false;
+    expect((await runDiscovery({ db, adapters, sleep: async () => {}, names: ["Acme"] })).added).toHaveLength(1);
   });
 
   it("finds a failing board on another ATS and disables the old one", async () => {
@@ -151,7 +172,7 @@ describe("runDiscovery", () => {
     const fetchImpl = (async () =>
       Response.json({ output: [{ content: [{ text: "https://jobs.ashbyhq.com/found/1\nhttps://example.com/x" }] }] })) as unknown as typeof fetch;
     const adapters = fakeAdapters({ "ashby:found": ["Applied AI Engineer"] });
-    const s = await runDiscovery({ db, adapters, xai: { apiKey: "k", fetchImpl }, checkMoves: false });
+    const s = await runDiscovery({ db, adapters, sleep: async () => {}, xai: { apiKey: "k", fetchImpl }, checkMoves: false });
     expect(s.added.map((r) => r.source)).toEqual(["xai:Forward Deployed Engineer"]);
   });
 });

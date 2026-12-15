@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseAshby } from "@/ats/ashby";
 import { parseGreenhouse } from "@/ats/greenhouse";
-import { fetchJson, BoardNotFoundError } from "@/ats/http";
+import { BoardNotFoundError, fetchJson, retryAfterMs } from "@/ats/http";
 import { parseLever } from "@/ats/lever";
 
 describe("parseGreenhouse", () => {
@@ -120,6 +120,31 @@ describe("fetchJson", () => {
     const impl = (async () => (calls++ === 0 ? new Response("", { status: 503 }) : new Response("[1]"))) as unknown as typeof fetch;
     await expect(fetchJson("https://x", { fetchImpl: impl })).resolves.toEqual([1]);
     expect(calls).toBe(2);
+  });
+
+  it("waits out 429s, using Retry-After, then gives up after 3", async () => {
+    const waits: number[] = [];
+    const sleep = async (ms: number) => void waits.push(ms);
+    let calls = 0;
+    const limited = (async () => (calls++, new Response("", { status: 429, headers: calls === 1 ? { "retry-after": "5" } : {} }))) as unknown as typeof fetch;
+    await expect(fetchJson("https://x", { fetchImpl: limited, sleep })).rejects.toThrow("HTTP 429");
+    expect(calls).toBe(4);
+    expect(waits).toEqual([5000, 4000, 8000]);
+
+    waits.length = 0;
+    const zero = (async () => new Response("", { status: 429, headers: { "retry-after": "0" } })) as unknown as typeof fetch;
+    await expect(fetchJson("https://x", { fetchImpl: zero, sleep })).rejects.toThrow("HTTP 429");
+    expect(waits).toEqual([2000, 4000, 8000]);
+
+    let n = 0;
+    const thenOk = (async () => (n++ < 2 ? new Response("", { status: 429 }) : new Response("[2]"))) as unknown as typeof fetch;
+    await expect(fetchJson("https://x", { fetchImpl: thenOk, sleep })).resolves.toEqual([2]);
+  });
+
+  it("reads Retry-After as seconds or a date", () => {
+    expect(retryAfterMs("3")).toBe(3000);
+    expect(retryAfterMs(new Date(10_000).toUTCString(), 4_000)).toBe(6000);
+    expect(retryAfterMs("soon")).toBeNull();
   });
 
   it("does not retry other 4xx", async () => {

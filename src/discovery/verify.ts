@@ -1,4 +1,4 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { BoardNotFoundError } from "@/ats/http";
 import type { AdapterRegistry } from "@/ats/types";
 import type { Db } from "@/db/client";
@@ -69,11 +69,37 @@ export async function verifyCandidate(
   const sample = (list: typeof verdicts) => [...new Set(list.map((v) => v.title))].slice(0, 3).join("; ");
 
   if (matches.length) {
-    const boardId = await addBoard(db, input);
-    return finish("added", `${matches.length}/${postings.length} match: ${sample(matches)}`, boardId);
+    const summary = `${matches.length}/${postings.length} match: ${sample(matches)}`;
+    // One lock per process: the check and the insert must not interleave with another candidate's.
+    return withAddLock(async () => {
+      const existing = input.companyId === undefined ? await activeBoardForCompany(db, input) : null;
+      if (existing) return finish("review", `company already has ${existing}; ${summary}`);
+      return finish("added", summary, await addBoard(db, input));
+    });
   }
   if (maybes.length) return finish("review", `${maybes.length}/${postings.length} maybe: ${sample(maybes)}`);
   return finish("no-match", `0/${postings.length} match`);
+}
+
+let addLock: Promise<unknown> = Promise.resolve();
+function withAddLock<T>(fn: () => Promise<T>): Promise<T> {
+  const run = addLock.then(fn, fn);
+  addLock = run.catch(() => {});
+  return run;
+}
+
+/**
+ * Some companies have boards on two ATS platforms listing the same jobs (Helsing does).
+ * A second board for a company is held for review instead of being added.
+ */
+async function activeBoardForCompany(db: Db, input: CandidateInput): Promise<string | null> {
+  const name = input.companyName?.trim() || nameFromSlug(input.slug);
+  const [row] = await db
+    .select({ ats: boards.ats, slug: boards.slug })
+    .from(boards)
+    .innerJoin(companies, eq(boards.companyId, companies.id))
+    .where(and(eq(sql`lower(${companies.name})`, name.toLowerCase()), ne(boards.status, "disabled")));
+  return row ? `${row.ats}:${row.slug}` : null;
 }
 
 export async function addBoard(db: Db, input: CandidateInput): Promise<number> {
