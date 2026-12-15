@@ -1,5 +1,5 @@
 // Placeholder list. The real site (grouping, filters, design) is Phase 4.
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, or } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { boards, companies, postings } from "@/db/schema";
 
@@ -18,7 +18,16 @@ export default async function Home() {
     .from(postings)
     .innerJoin(boards, eq(postings.boardId, boards.id))
     .innerJoin(companies, eq(boards.companyId, companies.id))
-    .where(and(eq(postings.matchVerdict, "match"), isNull(postings.closedAt)))
+    .where(
+      and(
+        isNull(postings.closedAt),
+        // A reviewer's verdict overrides the classifier.
+        or(
+          eq(postings.reviewVerdict, "match"),
+          and(isNull(postings.reviewVerdict), eq(postings.matchVerdict, "match")),
+        ),
+      ),
+    )
     .orderBy(desc(postings.firstSeen), desc(postings.postedAt));
 
   return (

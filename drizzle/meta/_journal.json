@@ -15,6 +15,13 @@
       "when": 1797332889640,
       "tag": "0001_posting_intern",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797333678016,
+      "tag": "0002_more_ats_and_review",
+      "breakpoints": true
     }
   ]
 }

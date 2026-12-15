@@ -29,6 +29,9 @@ const adapters: AdapterRegistry = {
   },
   lever: async () => [],
   ashby: async () => [],
+  workable: async () => [],
+  smartrecruiters: async () => [],
+  recruitee: async () => [],
 };
 let clock = 0;
 const run = () =>

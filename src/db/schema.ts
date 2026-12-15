@@ -12,9 +12,10 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 
-export const atsEnum = pgEnum("ats", ["greenhouse", "lever", "ashby"]);
+export const atsEnum = pgEnum("ats", ["greenhouse", "lever", "ashby", "workable", "smartrecruiters", "recruitee"]);
 export const boardStatusEnum = pgEnum("board_status", ["active", "failing", "disabled"]);
 export const verdictEnum = pgEnum("match_verdict", ["match", "maybe"]);
+export const reviewVerdictEnum = pgEnum("review_verdict", ["match", "reject"]);
 
 const ts = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -74,6 +75,10 @@ export const postings = pgTable(
     matchScore: real("match_score").notNull(),
     matchReasons: text("match_reasons").array().notNull().default(sql`'{}'::text[]`),
     intern: boolean("intern").notNull().default(false),
+    /** A reviewer's decision. Overrides matchVerdict and survives re-ingests. */
+    reviewVerdict: reviewVerdictEnum("review_verdict"),
+    reviewNote: text("review_note"),
+    reviewedAt: ts("reviewed_at"),
     firstSeen: ts("first_seen").notNull(),
     lastSeen: ts("last_seen").notNull(),
     missedRuns: integer("missed_runs").notNull().default(0),
@@ -106,7 +111,11 @@ export const candidates = pgTable(
     source: text("source").notNull(),
     foundAt: ts("found_at").notNull().defaultNow(),
     verifiedAt: ts("verified_at"),
+    /** Name from the source, e.g. a company list or a search result. */
+    companyName: text("company_name"),
+    /** added | review | no-match | not-found | error | approved | rejected | skipped */
     outcome: text("outcome"),
+    detail: text("detail"),
   },
   (t) => [uniqueIndex("candidates_ats_slug_idx").on(t.ats, sql`lower(${t.slug})`)],
 );

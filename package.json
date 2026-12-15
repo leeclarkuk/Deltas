@@ -17,7 +17,9 @@
     "db:seed": "tsx scripts/seed.ts",
     "ingest": "tsx scripts/ingest.ts",
     "vercel-build": "tsx scripts/migrate.ts && next build",
-    "eval:match": "tsx scripts/eval-match.ts"
+    "eval:match": "tsx scripts/eval-match.ts",
+    "discover": "tsx scripts/discover.ts",
+    "review": "tsx scripts/review.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",

@@ -81,14 +81,17 @@ export function splitTitle(normalized: string): { main: string; bracketed: strin
 const hits = (patterns: [RegExp, string][], text: string) =>
   patterns.filter(([re]) => re.test(text)).map(([, reason]) => reason);
 
-export function classify(input: ClassifyInput): Classification {
-  const title = normalizeTitle(input.title);
+type TitleStage =
+  | { kind: "reject"; reason: string }
+  | { kind: "strong"; reasons: string[] }
+  | { kind: "ambiguous"; reasons: string[] };
+
+/** Everything the title alone decides. */
+function titleStage(title: string): TitleStage {
   const { main, bracketed } = splitTitle(title);
-  const intern = INTERN.test(title);
-  const reject = (reason: string): Classification => ({ verdict: "reject", score: 0, reasons: [reason], intern });
 
   const negative = hits(NEGATIVE, main);
-  if (negative.length) return reject(`title: ${negative[0]}`);
+  if (negative.length) return { kind: "reject", reason: `title: ${negative[0]}` };
 
   // The main title decides. Brackets count only when they qualify a technical main title,
   // e.g. "Senior Data Scientist (Forward Deployed)", not "Growth Strategist (Deployment Strategist)".
@@ -100,12 +103,32 @@ export function classify(input: ClassifyInput): Classification {
   if (strong.length) {
     const profession = main.match(PROFESSION);
     if (profession && !ROLE_FAMILY.test(main.replace(profession[0], " "))) {
-      return reject(`title: forward deployed ${profession[0]}, not engineering`);
+      return { kind: "reject", reason: `title: forward deployed ${profession[0]}, not engineering` };
     }
+    return { kind: "strong", reasons: strong };
   }
 
-  const ambiguous = strong.length ? [] : hits(AMBIGUOUS, main).map((r) => `title: ${r}`);
-  if (!strong.length && !ambiguous.length) return reject("title: no match");
+  const ambiguous = hits(AMBIGUOUS, main).map((r) => `title: ${r}`);
+  return ambiguous.length ? { kind: "ambiguous", reasons: ambiguous } : { kind: "reject", reason: "title: no match" };
+}
+
+/**
+ * True when the title could match once the description is known. Adapters use this to
+ * skip fetching descriptions that cannot change the verdict.
+ */
+export function titleCouldMatch(title: string): boolean {
+  return titleStage(normalizeTitle(title)).kind !== "reject";
+}
+
+export function classify(input: ClassifyInput): Classification {
+  const title = normalizeTitle(input.title);
+  const intern = INTERN.test(title);
+  const reject = (reason: string): Classification => ({ verdict: "reject", score: 0, reasons: [reason], intern });
+
+  const stage = titleStage(title);
+  if (stage.kind === "reject") return reject(stage.reason);
+  const strong = stage.kind === "strong" ? stage.reasons : [];
+  const ambiguous = stage.kind === "ambiguous" ? stage.reasons : [];
 
   const text = htmlToText(input.descriptionHtml);
   const language = englishCheck(input.title, text, input.language);
